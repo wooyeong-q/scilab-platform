@@ -1,0 +1,3 @@
+workers/quiz-rally/dist/
+workers/quiz-rally/.wrangler/
+workers/quiz-rally/node_modules/
