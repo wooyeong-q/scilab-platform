@@ -4,7 +4,8 @@ import { Header } from '@/components/Header';
 import { ProgramExplorer } from '@/components/ProgramExplorer';
 import { getPrograms } from '@/lib/program-cache';
 
-export const revalidate = 3600;
+// Render the nonce per request. getPrograms retains its one-hour data cache.
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const programs = await getPrograms();

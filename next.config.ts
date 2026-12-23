@@ -1,5 +1,27 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {key: 'X-Content-Type-Options', value: 'nosniff'},
+          {key: 'X-Frame-Options', value: 'SAMEORIGIN'},
+          {key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin'},
+          {key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()'},
+        ],
+      },
+      {
+        source: '/labs/quiz-rally/index.html',
+        headers: [{
+          key: 'Content-Security-Policy',
+          value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' wss:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+        }],
+      },
+    ];
+  },
+};
 
 export default nextConfig;
