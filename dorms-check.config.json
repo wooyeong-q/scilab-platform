@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "scilab-platform",
-    "url": "",
+    "url": "https://scilab-platform.vercel.app",
     "stack": "Next.js"
   },
   "tracks": [
