@@ -130,6 +130,9 @@ test('factory alternates open lanes and moves paired bumpers without closing the
   assert.equal(b.x,b.origin+95);
   const runner={...source(),t:5000,y:rail,x:b.x};
   assert.ok(M.advanceRunner(runner,5010,a).stunUntil>5010);
+  assert.equal(b.r,28);
+  assert.ok(M.advanceRunner({...runner,z:19},5010,a).stunUntil>5010);
+  assert.ok(M.advanceRunner({...runner,z:21},5010,a).stunUntil<=5010);
   assert.ok(M.advanceRunner({...runner,z:55},5010,a).stunUntil<=5010);
   assert.ok(M.advanceRunner({...runner,x:b.origin},5010,a).stunUntil<=5010);
  }
