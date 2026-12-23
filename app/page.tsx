@@ -27,6 +27,6 @@ export default async function Home() {
         <ProgramExplorer programs={programs}/>
       </section>
     </main>
-    <footer><div className="container footerInner"><span>SciLab</span><p>과학 수업을 위한 학습 프로그램 플랫폼</p></div></footer>
+    <footer><div className="container footerInner"><span>SciLab</span><p>과학 수업을 위한 학습 프로그램 플랫폼</p><Link href="/privacy">개인정보처리방침</Link></div></footer>
   </>;
 }
