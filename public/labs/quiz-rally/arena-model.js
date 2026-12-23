@@ -37,7 +37,7 @@ function cityRegion(y, arena) {
     while (i > 0 && reference < exports.CITY_REGIONS[i].start)
         i--;
     const lesson = (arena.course || 0) >= 3 ? [
-        ['출발 연습장', '먼저 이동하고 낮은 턱을 점프해 보세요'], ['기초 조작길', '넓은 문을 지나며 방향 전환과 대시 연습'], ['풍력 지붕', '짧은 틈부터 점프! 바람은 조금씩 강해져요'], ['프레스 공장', '노란 경고를 보고 피하기 · 전기 장벽은 점프'], ['회전 타워', '회전봉과 범퍼를 차례로 넘어가세요'], ['붕괴 스카이웨이', '안전한 발판을 골라 점프를 이어가세요'], ['시티 코어', '최종 도전 · 배운 조작을 조합해 결승으로!'],
+        ['출발 연습장', '먼저 이동하고 낮은 턱을 점프해 보세요'], ['기초 조작길', '넓은 문을 지나며 방향 전환과 대시 연습'], ['풍력 지붕', '짧은 틈부터 점프! 바람은 조금씩 강해져요'], ['프레스 공장', arena.course === 5 ? '꺼진 쪽으로 통과! 이동 범퍼는 점프' : '노란 경고를 보고 피하기 · 전기 장벽은 점프'], ['회전 타워', '회전봉과 범퍼를 차례로 넘어가세요'], ['붕괴 스카이웨이', '안전한 발판을 골라 점프를 이어가세요'], ['시티 코어', '최종 도전 · 배운 조작을 조합해 결승으로!'],
     ][i] : null;
     return { ...exports.CITY_REGIONS[i], ...(lesson ? { name: lesson[0], hint: lesson[1] } : {}), stage: i, index: i, round: 0 };
 }
@@ -54,13 +54,13 @@ function cityLayout(arena) {
     const gap = (y, width) => l.gaps.push({ start: Y(y), end: Y(y) + width });
     const ball = (y, r, period, phase) => l.balls.push({ y: Y(y), x: X(0, y), r, amplitude: 240, period, phase });
     const piston = (y, x, r, phase, period = 2700) => l.pistons.push({ y: Y(y), x: X(x, y), r, period, phase });
-    const bumper = (y, x, r = 34) => l.bumpers.push({ y: Y(y), x: X(x, y), r });
+    const bumper = (y, x, r = 34, travel = 0) => l.bumpers.push({ y: Y(y), x: X(x, y), r, ...(travel ? { travel } : {}) });
     const beam = (y, x, w, period, phase) => l.beams.push({ y: Y(y), x: X(x, y), w, period, phase });
     const fan = (a, b, force) => l.fans.push({ start: Y(a), end: Y(b), force, phase: a / 700 });
     const belt = (a, b, vx, vy = 0) => l.belts.push({ start: Y(a), end: Y(b), vx, vy });
     const tiles = (start, count, phase) => { for (let row = 0; row < Math.max(3, Math.round(count * scale)); row++)
         l.tiles.push({ y: Y(start) + row * 95, row, safe: (row * 2 + Math.floor(phase)) % 5, period: 3400, phase: phase * 1000 + row * 390 }); };
-    if (arena.course !== 3 && arena.course !== 4) {
+    if (arena.course !== 3 && arena.course !== 4 && arena.course !== 5) {
         // Existing rooms retain their geometry and supply IDs during deployment.
         // Plaza: readable first obstacles, followed by an alternating street slalom.
         wall(850, -125, 370, 27);
@@ -145,11 +145,20 @@ function cityLayout(arena) {
         wall(8890, 85, 230, 26);
         belt(9380, 9900, 45);
         piston(9550, -155, 52, 0, 3400);
-        beam(10180, -80, 300, 4000, 300);
+        if (arena.course === 5) {
+            // Opposite phases leave one side open even when the other fires.
+            beam(10180, -150, 280, 3600, 300);
+            beam(10180, 150, 280, 3600, 2100);
+        }
+        else
+            beam(10180, -80, 300, 4000, 300);
         belt(10600, 11100, -55, 10);
         piston(10810, 125, 58, 400, 3200);
-        bumper(11440, -120);
-        bumper(11440, 140);
+        // Both bumpers ride together, keeping a constant gap between them.
+        const travel = arena.course === 5 ? 95 : 0;
+        const radius = travel ? 28 : 34;
+        bumper(11440, -120, radius, travel);
+        bumper(11440, 140, radius, travel);
         rotor(11900, 0, 175, 1300);
         ball(12500, 34, 1300, 1.7);
         gate(13000, 205, 3.2, 125, 1700);
@@ -247,7 +256,7 @@ function cityLayout(arena) {
         for (let attempt = 0; attempt < (arena.supplies === 2 ? 16 : 9); attempt++) {
             const y = cursor + attempt * 19, road = track(l, y), x = road.center + (rng() - .5) * Math.max(0, road.width - 150);
             const unsafe = l.gaps.some(g => y > g.start - 105 && y < g.end + 105) || l.gates.some(g => Math.abs(g.y - y) < 130) || l.walls.some(w => Math.abs(w.y - y) < 120 && Math.abs(w.x - x) < w.w / 2 + 85) || l.rotors.some(s => Math.hypot(s.x - x, s.y - y) < s.length + 95) || l.pistons.some(p => Math.hypot(p.x - x, p.y - y) < p.r + 95) || l.tiles.some(t => y > t.y - 85 && y < t.y + 160) || l.fans.some(f => y > f.start - 80 && y < f.end + 80) || l.belts.some(b => y > b.start - 60 && y < b.end + 60);
-            const newHazard = l.beams.some(b => Math.abs(y - b.y) < 125) || l.bumpers.some(b => Math.hypot(x - b.x, y - b.y) < b.r + 95);
+            const newHazard = l.beams.some(b => Math.abs(y - b.y) < 125) || l.bumpers.some(b => Math.hypot(Math.max(0, Math.abs(x - b.x) - (b.travel || 0)), y - b.y) < b.r + 95);
             if (!unsafe && !newHazard && y < arena.length - 220 && (!l.boxes.length || Math.hypot(x - l.boxes.at(-1).x, y - l.boxes.at(-1).y) > 135)) {
                 l.boxes.push({ id: l.boxes.length, x, y, r: 27 });
                 break;
@@ -257,7 +266,7 @@ function cityLayout(arena) {
     }
     // A failed wind crossing always has a refill at its preceding safe checkpoint.
     // Append IDs so existing rooms keep the identity of every scattered box.
-    for (const wind of [...l.fans, ...(arena.course === 4 ? l.belts : [])]) {
+    for (const wind of [...l.fans, ...((arena.course === 4 || arena.course === 5) ? l.belts : [])]) {
         const y = l.checkpoints.filter(cp => cp < wind.start).at(-1), x = track(l, y).center;
         if (!l.boxes.some(b => Math.hypot(b.x - x, b.y - y) < 100))
             l.boxes.push({ id: l.boxes.length, x, y, r: 27 });
@@ -275,7 +284,7 @@ function cityBeams(t, a, near, far) { return cityLayout(a).beams.filter(b => b.y
 })(city);const exports={},require=name=>{if(name==="./quiz-rally-city")return city;throw Error("Unknown arena module");};
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ROUND_LENGTH = exports.center = exports.STAGES = exports.CHECKPOINTS = exports.MISSILE_CLEARANCE = exports.MISSILE_CENTER_OFFSET = exports.MISSILE_HALF_LENGTH = exports.MISSILE_RADIUS = exports.MISSILE_SPEED = exports.BOX_RESPAWN = exports.DASH_ENERGY_DRAIN = exports.DASH_SPEED = exports.MIN_ENERGY_SPEED = exports.ENERGY_CHARGE = exports.ENERGY_DRAIN = exports.COUNTDOWN = exports.RADIUS = exports.SPEED = exports.WIDTH = exports.GEAR_HELP = exports.GEAR_NAMES = void 0;
+exports.ROUND_LENGTH = exports.center = exports.STAGES = exports.CHECKPOINTS = exports.MISSILE_CLEARANCE = exports.MISSILE_CENTER_OFFSET = exports.MISSILE_HALF_LENGTH = exports.MISSILE_RADIUS = exports.MISSILE_SPEED = exports.BOX_RESPAWN = exports.DASH_ENERGY_DRAIN = exports.DASH_SPEED = exports.MIN_ENERGY_SPEED = exports.ENERGY_CHARGE = exports.ENERGY_DRAIN = exports.COUNTDOWN = exports.RADIUS = exports.SPEED = exports.WIDTH = exports.JUMP_BUFFER_MS = exports.GEAR_HELP = exports.GEAR_NAMES = void 0;
 exports.energyValue = energyValue;
 exports.energySpeed = energySpeed;
 exports.isMoving = isMoving;
@@ -317,6 +326,7 @@ exports.progress = progress;
 const quiz_rally_city_1 = require("./quiz-rally-city");
 exports.GEAR_NAMES = { mine: '폭탄', missile: '미사일', banana: '바나나', field: '감속 영역', shield: '보호막', boost: '질주' };
 exports.GEAR_HELP = { mine: '뒤에 설치 · 밟으면 밀려나고 0.85초 조작 불가', missile: '앞으로 발사 · 맞으면 밀려나고 0.85초 조작 불가', banana: '뒤에 놓기 · 밟으면 1.05초 미끄러집니다', field: '5초 유지 · 영역 안 친구의 이동 속도를 38%로 낮춤', shield: '4초 동안 공격을 막습니다', boost: '3초 동안 이동 속도 2배' };
+exports.JUMP_BUFFER_MS = 200;
 exports.WIDTH = 620, exports.SPEED = 175, exports.RADIUS = 18, exports.COUNTDOWN = 3000;
 exports.ENERGY_DRAIN = 2.5, exports.ENERGY_CHARGE = 45, exports.MIN_ENERGY_SPEED = .35;
 exports.DASH_SPEED = 1.4, exports.DASH_ENERGY_DRAIN = 6, exports.BOX_RESPAWN = 8000;
@@ -360,8 +370,14 @@ function spinners(clock, arena, near = 0, far = arena?.length || exports.ROUND_L
     return (0, quiz_rally_city_1.cityLayout)(arena).rotors.filter(g => g.y + g.length >= near && g.y - g.length <= far).map(g => ({ ...g, angle: clock / g.period + g.phase })); return bases(arena, near - 200, far + 200).flatMap(base => [1530, 1770].map((v, i) => { const y = base + v; return { x: (0, exports.center)(y) + (i ? 100 : -95), y, angle: clock / (i ? 850 : -1000) + i + base / exports.ROUND_LENGTH, length: 185, r: 15, arms: 1 }; })).filter(g => g.y + 200 >= near && g.y - 200 <= far); }
 function balls(clock, arena, near = 0, far = arena?.length || exports.ROUND_LENGTH) { if (arena?.version === 2)
     return (0, quiz_rally_city_1.cityLayout)(arena).balls.filter(g => g.y + g.r >= near && g.y - g.r <= far).map(g => ({ x: g.x + Math.sin(clock / g.period + g.phase) * g.amplitude, y: g.y, r: g.r })); return bases(arena, near, far).flatMap(base => [3510, 3690, 3850].map((v, i) => { const y = base + v; return { x: (0, exports.center)(y) + Math.sin(clock / (900 + i * 180) + i * 2 + base / exports.ROUND_LENGTH) * 250, y, r: 34 }; })).filter(g => g.y >= near && g.y <= far); }
-function bumpers(arena, near = 0, far = arena?.length || exports.ROUND_LENGTH) { if (arena?.version === 2)
-    return (0, quiz_rally_city_1.cityLayout)(arena).bumpers.filter(b => b.y + b.r >= near && b.y - b.r <= far).map(b => ({ ...b, spring: true })); return bases(arena, near, far).flatMap(base => [{ x: -180, y: 2850 }, { x: 165, y: 3030 }, { x: -120, y: 3100 }].map(p => { const y = base + p.y; return { x: p.x + (0, exports.center)(y), y, r: 32, spring: true }; })).filter(g => g.y >= near && g.y <= far); }
+function bumpers(arena, near = 0, far = arena?.length || exports.ROUND_LENGTH, clock = 0) {
+    if (arena?.version === 2)
+        return (0, quiz_rally_city_1.cityLayout)(arena).bumpers.filter(b => b.y + b.r >= near && b.y - b.r <= far).map(b => {
+            const phase = clock * Math.PI / 2000;
+            return { ...b, spring: true, ...(b.travel ? { origin: b.x, x: b.x + b.travel * Math.sin(phase), direction: Math.cos(phase) >= 0 ? 1 : -1 } : {}) };
+        });
+    return bases(arena, near, far).flatMap(base => [{ x: -180, y: 2850 }, { x: 165, y: 3030 }, { x: -120, y: 3100 }].map(p => { const y = base + p.y; return { x: p.x + (0, exports.center)(y), y, r: 32, spring: true }; })).filter(g => g.y >= near && g.y <= far);
+}
 function trackAt(y, arena) { return arena?.version === 2 ? (0, quiz_rally_city_1.cityTrack)(y, arena) : { center: (0, exports.center)(y), width: exports.WIDTH }; }
 function barriers(arena, near = 0, far = arena.length) { return arena.version === 2 ? (0, quiz_rally_city_1.cityLayout)(arena).walls.filter(b => b.y + 40 >= near && b.y - 40 <= far) : []; }
 function fans(arena, near = 0, far = arena.length) { return arena.version === 2 ? (0, quiz_rally_city_1.cityLayout)(arena).fans.filter(b => b.end >= near && b.start <= far) : []; }
@@ -438,7 +454,7 @@ function missileContact(e, start, end, from, to) {
 function segmentDistance(x, y, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - ax - k * dx, y - ay - k * dy); }
 function knock(r, x, y, t, force = 190, stun = 600) { if (t < r.immuneUntil || r.open)
     return; const d = Math.hypot(r.x - x, r.y - y) || 1; r.knockX = (r.x - x) / d * force; r.knockY = (r.y - y) / d * force - 55; r.stunUntil = t + stun; r.immuneUntil = t + 1050; }
-// Keep one early press for 150 ms, including across server acknowledgements.
+// Keep one early press for 200 ms, including across server acknowledgements.
 // It is consumed once on landing, never converted into an automatic double jump.
 function startQueuedJump(r, clock) {
     if (!r.jumpQueuedUntil)
@@ -467,7 +483,7 @@ function controlState(source, dx, dy, jump, dash, clock, seq) {
         r.fy = dy / n;
     }
     if (jump && !r.fallUntil)
-        r.jumpQueuedUntil = clock + 150;
+        r.jumpQueuedUntil = clock + exports.JUMP_BUFFER_MS;
     startQueuedJump(r, clock);
     // Dash changes horizontal speed only; it never cuts a jump's vertical arc.
     r.dash = dash;
@@ -688,8 +704,8 @@ function advanceState(source, clock, arena, effects = [], id = '') {
                         knock(r, s.x, s.y, t, 230);
                 }
             }
-            for (const b of [...balls(t, arena, r.y - 70, r.y + 70), ...bumpers(arena, r.y - 70, r.y + 70)])
-                if (Math.hypot(r.x - b.x, r.y - b.y) < exports.RADIUS + b.r)
+            for (const b of [...balls(t, arena, r.y - 70, r.y + 70), ...bumpers(arena, r.y - 70, r.y + 70, t)])
+                if ((!("travel" in b) || r.z < 20) && Math.hypot(r.x - b.x, r.y - b.y) < exports.RADIUS + b.r)
                     knock(r, b.x, b.y, t, 240);
         }
         for (const e of effects) {

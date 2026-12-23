@@ -45,3 +45,23 @@ test('repeated Space/J and touch jumps stay single arcs under uneven FIFO delive
   for(let i=0;i<5;i++){const start=1000+i*1800;h.time.run(start);if(touch)h.pointer('pointerdown',2,'jump');else{h.key(i%2?'KeyJ':'Space');h.key(i%2?'KeyJ':'Space',false);}h.time.run(start+1600);h.frames.fps=60;checkArc(h.frames,start,start+1600,`jitter ${touch?'touch':'keys'} ${i}`);}
  });
 });
+
+test('checkpoint feedback follows confirmed progress and stable HUD nodes are reused',()=>{
+ session({width:390,height:844},({rootNode,time,game,who})=>{
+  const bubble=rootNode.querySelector('[data-arena-state]');
+  const banner=rootNode.querySelector('[data-arena-banner]');
+  let writes=0,html='';
+  Object.defineProperty(banner,'innerHTML',{get:()=>html,set:value=>{writes++;html=value;}});
+  time.run(500);
+  assert.equal(bubble.hidden,true);
+  assert.equal(writes,1);
+  const runner=game.room.players[who.playerId].runner;
+  runner.y=runner.checkpoint=700;
+  time.run(850);
+  assert.equal(bubble.textContent,'체크포인트 통과!');
+  assert.equal(bubble.hidden,false);
+  time.run(2400);
+  assert.equal(bubble.hidden,true);
+  assert.equal(writes,1);
+ });
+});

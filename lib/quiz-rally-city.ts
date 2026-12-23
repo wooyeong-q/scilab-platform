@@ -1,5 +1,5 @@
 // A single authored city route. Seeded supply caches vary by room, not by player.
-export type CityArena={version:1|2;length:number;seed:number;combat:boolean;supplies?:2;course?:3|4};
+export type CityArena={version:1|2;length:number;seed:number;combat:boolean;supplies?:2;course?:3|4|5};
 type Strip={start:number;end:number;width:number;offset:number};
 type Gate={y:number;offset:number;width:number;amplitude:number;period:number;phase:number};
 type Rotor={x:number;y:number;length:number;r:number;period:number;phase:number;arms:number};
@@ -9,7 +9,7 @@ type Piston={x:number;y:number;r:number;period:number;phase:number};
 type Fan={start:number;end:number;force:number;phase:number};
 type Belt={start:number;end:number;vx:number;vy:number};
 type Tile={y:number;row:number;safe:number;period:number;phase:number};
-type Bumper={x:number;y:number;r:number};
+type Bumper={x:number;y:number;r:number;travel?:number};
 type Beam={x:number;y:number;w:number;period:number;phase:number};
 export type CityLayout={strips:Strip[];gates:Gate[];rotors:Rotor[];balls:Ball[];walls:Wall[];pistons:Piston[];fans:Fan[];belts:Belt[];tiles:Tile[];bumpers:Bumper[];beams:Beam[];gaps:{start:number;end:number}[];checkpoints:number[];boxes:{id:number;x:number;y:number;r:number}[]};
 export const CITY_LENGTH=27000;
@@ -28,7 +28,7 @@ const smooth=(x:number)=>{const n=Math.max(0,Math.min(1,x));return n*n*(3-2*n);}
 function random(seed:number){let n=seed|0;return()=>{n=(n+0x6D2B79F5)|0;let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function track(layout:CityLayout,y:number){let width=620,offset=0;for(const s of layout.strips){if(y<s.start||y>s.end)continue;const blend=smooth(Math.min(y-s.start,s.end-y)/Math.min(150,(s.end-s.start)/3));width=620+(s.width-620)*blend;offset=s.offset*blend;break;}return{center:center(y)+offset,width};}
 export function cityRegion(y:number,arena:CityArena){const reference=y/arena.length*CITY_LENGTH;let i=CITY_REGIONS.length-1;while(i>0&&reference<CITY_REGIONS[i].start)i--;const lesson=(arena.course||0)>=3?[
- ['출발 연습장','먼저 이동하고 낮은 턱을 점프해 보세요'],['기초 조작길','넓은 문을 지나며 방향 전환과 대시 연습'],['풍력 지붕','짧은 틈부터 점프! 바람은 조금씩 강해져요'],['프레스 공장','노란 경고를 보고 피하기 · 전기 장벽은 점프'],['회전 타워','회전봉과 범퍼를 차례로 넘어가세요'],['붕괴 스카이웨이','안전한 발판을 골라 점프를 이어가세요'],['시티 코어','최종 도전 · 배운 조작을 조합해 결승으로!'],
+ ['출발 연습장','먼저 이동하고 낮은 턱을 점프해 보세요'],['기초 조작길','넓은 문을 지나며 방향 전환과 대시 연습'],['풍력 지붕','짧은 틈부터 점프! 바람은 조금씩 강해져요'],['프레스 공장',arena.course===5?'꺼진 쪽으로 통과! 이동 범퍼는 점프':'노란 경고를 보고 피하기 · 전기 장벽은 점프'],['회전 타워','회전봉과 범퍼를 차례로 넘어가세요'],['붕괴 스카이웨이','안전한 발판을 골라 점프를 이어가세요'],['시티 코어','최종 도전 · 배운 조작을 조합해 결승으로!'],
  ][i]:null;return{...CITY_REGIONS[i],...(lesson?{name:lesson[0],hint:lesson[1]}:{}),stage:i,index:i,round:0};}
 export function cityLayout(arena:CityArena):CityLayout{
  const key=arena.length+':'+arena.seed+':'+(arena.supplies||1)+':'+(arena.course||2);if(cache.has(key))return cache.get(key)!;
@@ -41,13 +41,13 @@ export function cityLayout(arena:CityArena):CityLayout{
  const gap=(y:number,width:number)=>l.gaps.push({start:Y(y),end:Y(y)+width});
  const ball=(y:number,r:number,period:number,phase:number)=>l.balls.push({y:Y(y),x:X(0,y),r,amplitude:240,period,phase});
  const piston=(y:number,x:number,r:number,phase:number,period=2700)=>l.pistons.push({y:Y(y),x:X(x,y),r,period,phase});
- const bumper=(y:number,x:number,r=34)=>l.bumpers.push({y:Y(y),x:X(x,y),r});
+ const bumper=(y:number,x:number,r=34,travel=0)=>l.bumpers.push({y:Y(y),x:X(x,y),r,...(travel?{travel}:{})});
  const beam=(y:number,x:number,w:number,period:number,phase:number)=>l.beams.push({y:Y(y),x:X(x,y),w,period,phase});
  const fan=(a:number,b:number,force:number)=>l.fans.push({start:Y(a),end:Y(b),force,phase:a/700});
  const belt=(a:number,b:number,vx:number,vy=0)=>l.belts.push({start:Y(a),end:Y(b),vx,vy});
  const tiles=(start:number,count:number,phase:number)=>{for(let row=0;row<Math.max(3,Math.round(count*scale));row++)l.tiles.push({y:Y(start)+row*95,row,safe:(row*2+Math.floor(phase))%5,period:3400,phase:phase*1000+row*390});};
 
- if(arena.course!==3&&arena.course!==4){
+ if(arena.course!==3&&arena.course!==4&&arena.course!==5){
  // Existing rooms retain their geometry and supply IDs during deployment.
  // Plaza: readable first obstacles, followed by an alternating street slalom.
  wall(850,-125,370,27);gate(1240,184,.4,135,1500);
@@ -94,9 +94,16 @@ export function cityLayout(arena:CityArena):CityLayout{
  strip(7770,8710,280,55);fan(7870,8550,55);gap(8390,78);
  wall(8890,85,230,26);
  belt(9380,9900,45);piston(9550,-155,52,0,3400);
- beam(10180,-80,300,4000,300);
+ if(arena.course===5){
+  // Opposite phases leave one side open even when the other fires.
+  beam(10180,-150,280,3600,300);
+  beam(10180,150,280,3600,2100);
+ }else beam(10180,-80,300,4000,300);
  belt(10600,11100,-55,10);piston(10810,125,58,400,3200);
- bumper(11440,-120);bumper(11440,140);
+ // Both bumpers ride together, keeping a constant gap between them.
+ const travel=arena.course===5?95:0;
+ const radius=travel?28:34;
+ bumper(11440,-120,radius,travel);bumper(11440,140,radius,travel);
  rotor(11900,0,175,1300);ball(12500,34,1300,1.7);
  gate(13000,205,3.2,125,1700);
 
@@ -162,14 +169,14 @@ export function cityLayout(arena:CityArena):CityLayout{
   for(let attempt=0;attempt<(arena.supplies===2?16:9);attempt++){
    const y=cursor+attempt*19,road=track(l,y),x=road.center+(rng()-.5)*Math.max(0,road.width-150);
    const unsafe=l.gaps.some(g=>y>g.start-105&&y<g.end+105)||l.gates.some(g=>Math.abs(g.y-y)<130)||l.walls.some(w=>Math.abs(w.y-y)<120&&Math.abs(w.x-x)<w.w/2+85)||l.rotors.some(s=>Math.hypot(s.x-x,s.y-y)<s.length+95)||l.pistons.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+95)||l.tiles.some(t=>y>t.y-85&&y<t.y+160)||l.fans.some(f=>y>f.start-80&&y<f.end+80)||l.belts.some(b=>y>b.start-60&&y<b.end+60);
-   const newHazard=l.beams.some(b=>Math.abs(y-b.y)<125)||l.bumpers.some(b=>Math.hypot(x-b.x,y-b.y)<b.r+95);
+   const newHazard=l.beams.some(b=>Math.abs(y-b.y)<125)||l.bumpers.some(b=>Math.hypot(Math.max(0,Math.abs(x-b.x)-(b.travel||0)),y-b.y)<b.r+95);
    if(!unsafe&&!newHazard&&y<arena.length-220&&(!l.boxes.length||Math.hypot(x-l.boxes.at(-1)!.x,y-l.boxes.at(-1)!.y)>135)){l.boxes.push({id:l.boxes.length,x,y,r:27});break;}
   }
   cursor+=arena.supplies===2?170+rng()*180:300+rng()*340;
  }
  // A failed wind crossing always has a refill at its preceding safe checkpoint.
  // Append IDs so existing rooms keep the identity of every scattered box.
- for(const wind of [...l.fans,...(arena.course===4?l.belts:[])]){const y=l.checkpoints.filter(cp=>cp<wind.start).at(-1)!,x=track(l,y).center;
+ for(const wind of [...l.fans,...((arena.course===4||arena.course===5)?l.belts:[])]){const y=l.checkpoints.filter(cp=>cp<wind.start).at(-1)!,x=track(l,y).center;
   if(!l.boxes.some(b=>Math.hypot(b.x-x,b.y-y)<100))l.boxes.push({id:l.boxes.length,x,y,r:27});
  }
  return l;

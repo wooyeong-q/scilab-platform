@@ -62,7 +62,7 @@ function reconcile(M,source,pending,clock,arena,effects,id,previous){
   const at=Math.max(r.t,Math.min(clock,event.at));r=M.advanceRunner(r,at,arena,effects,id);
   let jump=event.jump;
   if(keepJump&&event.seq<=previous.seq&&event.at<=previous.jumpAt)jump=false;
-  else if(jump&&previous&&event.seq<=previous.seq&&event.at<at){r={...r,jumpQueuedUntil:event.at+150};jump=false;}
+  else if(jump&&previous&&event.seq<=previous.seq&&event.at<at){r={...r,jumpQueuedUntil:event.at+M.JUMP_BUFFER_MS};jump=false;}
   r=M.control(r,event.dx,event.dy,jump,event.dash??event.dive,at,event.seq);
  }
  return M.advanceRunner(r,clock,arena,effects,id);
@@ -164,7 +164,12 @@ function mergeSnapshot(previous,next){
 function orderPlayers(players,order){const places=new Map((order||[]).map((id,i)=>[id,i]));return players.sort((a,b)=>a.p.finish||b.p.finish?(a.p.finish?.place||999)-(b.p.finish?.place||999):order?(places.get(a.p.id)??999)-(places.get(b.p.id)??999):b.r.y-a.r.y||a.p.id.localeCompare(b.p.id));}
 // A small dead zone prevents drift. Full input is reachable without stretching
 // a thumb to the pad edge; preserve low-speed precision and diagonal magnitude.
-function touchVector(dx,dy){const distance=Math.hypot(dx,dy);if(distance<=4)return{x:0,y:0};const strength=Math.min(1,(distance-4)/20);return{x:dx/distance*strength,y:dy/distance*strength};}
+function touchVector(dx,dy){const distance=Math.hypot(dx,dy);if(distance<=4)return{x:0,y:0};
+ // Suppress thumb drift near a cardinal axis, blending back to full steering.
+ const strength=Math.min(1,(distance-4)/20);
+ const axis=v=>v*Math.min(1,Math.max(0,(Math.abs(v)/distance-.08)/.14));
+ const x=axis(dx),y=axis(dy),factor=strength/Math.hypot(x,y);
+ return{x:x*factor||0,y:y*factor||0};}
 window.quizArenaSync={Keyboard,Timeline,RemoteTrack,reconcile,mergeSnapshot,orderPlayers,touchVector};
 })();
 

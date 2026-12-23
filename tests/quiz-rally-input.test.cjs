@@ -4,6 +4,10 @@ const {Keyboard}=context.window.quizArenaSync;
 const event=(code,key,shiftKey=false,repeat=false)=>({code,key,shiftKey,repeat});
 test('touch control has a dead zone, short full-speed throw and equal diagonal speed',()=>{
  const touch=context.window.quizArenaSync.touchVector;
+ assert.equal(touch(1,24).x,0);
+ assert.equal(touch(24,-1).y,0);
+ assert.ok(touch(4,24).x>0 && touch(4,24).x<4/24);
+ assert.equal(touch(20,20).x,touch(20,20).y);
  assert.equal(Math.hypot(...Object.values(touch(3,2))),0);
  assert.ok(Math.abs(Math.hypot(...Object.values(touch(14,0)))-.5)<1e-9);
  for(const [x,y]of [[24,0],[0,-24],[17,17],[80,-80]])assert.ok(Math.abs(Math.hypot(...Object.values(touch(x,y)))-1)<1e-9);

@@ -97,3 +97,40 @@ test('the final slalom, timed beam and consecutive narrow jumps form a continuou
   assert.ok(r.y>=a.length);assert.ok(r.jumpAt>4000,'the gaps require actual player jumps');
  }
 });
+
+test('early jump is accepted up to 200 ms before landing and consumed once',()=>{
+ const a={...arena,course:5},start=M.control(source(),0,0,true,false,4000,1);
+ for(const at of [4670,4690]){
+  const input=M.control(M.advanceRunner(start,at,a),0,0,true,false,at,2);
+  const end=M.advanceRunner(input,6000,a);
+  assert.equal(end.z,0);
+  assert.ok(Math.abs(end.jumpAt-(at===4670?4000:4000+600000/680))<.01);
+ }
+});
+
+test('factory alternates open lanes and moves paired bumpers without closing the route',()=>{
+ for(const duration of [300,480,600,900]){
+  const a={...arena,course:5,length:M.raceLength(duration)},Y=y=>Math.round(y*a.length/27000);
+  const row=Y(10180),rail=Y(11440),old={...a,course:4};
+  assert.equal(M.beams(4000,old,row,row).length,1);
+  assert.ok(M.bumpers(old,rail,rail,5000).every(b=>!b.travel));
+  const active=new Set();
+  for(let t=4000;t<8000;t+=50){
+   const beams=M.beams(t,a,row,row);
+   assert.equal(beams.length,2);
+   assert.ok(beams.some(b=>b.state===0));
+   beams.forEach((b,i)=>{if(b.state===2)active.add(i);});
+   const [l,r]=M.bumpers(a,rail,rail,t);
+   assert.ok(Math.abs(r.x-l.x-260)<.001);
+   assert.ok(Math.abs(l.x-l.origin)<=95+1e-9);
+   for(const b of [l,r])assert.ok(M.boxes(a).every(box=>Math.hypot(box.x-b.x,box.y-b.y)>=b.r+95));
+  }
+  assert.equal(active.size,2);
+  const [b]=M.bumpers(a,rail,rail,5000);
+  assert.equal(b.x,b.origin+95);
+  const runner={...source(),t:5000,y:rail,x:b.x};
+  assert.ok(M.advanceRunner(runner,5010,a).stunUntil>5010);
+  assert.ok(M.advanceRunner({...runner,z:55},5010,a).stunUntil<=5010);
+  assert.ok(M.advanceRunner({...runner,x:b.origin},5010,a).stunUntil<=5010);
+ }
+});

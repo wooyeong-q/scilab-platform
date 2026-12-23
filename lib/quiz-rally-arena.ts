@@ -1,6 +1,6 @@
 import { cityLayout, cityTrack, cityRegion, cityTileDanger, cityPistons, cityBeams } from './quiz-rally-city';
 // Deterministic top-down obstacle race. Shared by the authoritative server and client prediction.
-export type Arena={version:1|2;length:number;seed:number;combat:boolean;energy?:boolean;supplies?:2;course?:3|4};
+export type Arena={version:1|2;length:number;seed:number;combat:boolean;energy?:boolean;supplies?:2;course?:3|4|5};
 export type Gear='mine'|'missile'|'banana'|'field'|'shield'|'boost';
 export type Effect={id:string;type:Gear;owner:string;x:number;y:number;dx:number;dy:number;born:number;expires:number;victim?:string;hitAt?:number;shared?:boolean;probe?:boolean};
 export type Runner={x:number;y:number;z:number;vz:number;dx:number;dy:number;fx:number;fy:number;t:number;seq:number;inputUntil:number;jumpAt:number;jumpQueuedUntil?:number;diveAt:number;diveUntil:number;dash?:boolean;stunUntil:number;immuneUntil:number;boostUntil:number;shieldUntil:number;knockX:number;knockY:number;checkpoint:number;fallUntil:number;falls:number;open:boolean;boxes:number[];boxReadyAt?:Record<string,number>;questionBox?:number;usedEffects:string[];hits:{id:string;t:number}[];finishAt?:number;energy?:number;history?:RunnerHistory};
@@ -10,6 +10,7 @@ type RunnerHistory={base:RunnerState;events:RunnerEvent[]};
 export type ArenaInput={seq:number;at:number;dx:number;dy:number;jump:boolean;dash:boolean};
 export const GEAR_NAMES:Record<Gear,string>={mine:'폭탄',missile:'미사일',banana:'바나나',field:'감속 영역',shield:'보호막',boost:'질주'};
 export const GEAR_HELP:Record<Gear,string>={mine:'뒤에 설치 · 밟으면 밀려나고 0.85초 조작 불가',missile:'앞으로 발사 · 맞으면 밀려나고 0.85초 조작 불가',banana:'뒤에 놓기 · 밟으면 1.05초 미끄러집니다',field:'5초 유지 · 영역 안 친구의 이동 속도를 38%로 낮춤',shield:'4초 동안 공격을 막습니다',boost:'3초 동안 이동 속도 2배'};
+export const JUMP_BUFFER_MS=200;
 export const WIDTH=620, SPEED=175, RADIUS=18, COUNTDOWN=3000;
 export const ENERGY_DRAIN=2.5, ENERGY_CHARGE=45, MIN_ENERGY_SPEED=.35;
 export const DASH_SPEED=1.4, DASH_ENERGY_DRAIN=6, BOX_RESPAWN=8000;
@@ -42,7 +43,10 @@ export function tileRows(arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH){if
 export function gates(clock:number,arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH){if(arena?.version===2)return cityLayout(arena).gates.filter(g=>g.y>=near&&g.y<=far).map(g=>({y:g.y,gap:center(g.y)+g.offset+Math.sin(clock/g.period+g.phase)*g.amplitude,width:g.width}));return bases(arena,near,far).flatMap(base=>[830,1010,1190].map((v,i)=>{const y=base+v;return{y,gap:center(y)+Math.sin(clock/1100+i*1.9+base/ROUND_LENGTH)*160,width:180};})).filter(g=>g.y>=near&&g.y<=far);}
 export function spinners(clock:number,arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH){if(arena?.version===2)return cityLayout(arena).rotors.filter(g=>g.y+g.length>=near&&g.y-g.length<=far).map(g=>({...g,angle:clock/g.period+g.phase}));return bases(arena,near-200,far+200).flatMap(base=>[1530,1770].map((v,i)=>{const y=base+v;return{x:center(y)+(i?100:-95),y,angle:clock/(i?850:-1000)+i+base/ROUND_LENGTH,length:185,r:15,arms:1};})).filter(g=>g.y+200>=near&&g.y-200<=far);}
 export function balls(clock:number,arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH){if(arena?.version===2)return cityLayout(arena).balls.filter(g=>g.y+g.r>=near&&g.y-g.r<=far).map(g=>({x:g.x+Math.sin(clock/g.period+g.phase)*g.amplitude,y:g.y,r:g.r}));return bases(arena,near,far).flatMap(base=>[3510,3690,3850].map((v,i)=>{const y=base+v;return{x:center(y)+Math.sin(clock/(900+i*180)+i*2+base/ROUND_LENGTH)*250,y,r:34};})).filter(g=>g.y>=near&&g.y<=far);}
-export function bumpers(arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH){if(arena?.version===2)return cityLayout(arena).bumpers.filter(b=>b.y+b.r>=near&&b.y-b.r<=far).map(b=>({...b,spring:true}));return bases(arena,near,far).flatMap(base=>[{x:-180,y:2850},{x:165,y:3030},{x:-120,y:3100}].map(p=>{const y=base+p.y;return{x:p.x+center(y),y,r:32,spring:true};})).filter(g=>g.y>=near&&g.y<=far);}
+export function bumpers(arena?:Arena,near=0,far=arena?.length||ROUND_LENGTH,clock=0){if(arena?.version===2)return cityLayout(arena).bumpers.filter(b=>b.y+b.r>=near&&b.y-b.r<=far).map(b=>{
+ const phase=clock*Math.PI/2000;
+ return {...b,spring:true,...(b.travel?{origin:b.x,x:b.x+b.travel*Math.sin(phase),direction:Math.cos(phase)>=0?1:-1}:{})};
+});return bases(arena,near,far).flatMap(base=>[{x:-180,y:2850},{x:165,y:3030},{x:-120,y:3100}].map(p=>{const y=base+p.y;return{x:p.x+center(y),y,r:32,spring:true};})).filter(g=>g.y>=near&&g.y<=far);}
 export function trackAt(y:number,arena?:Arena){return arena?.version===2?cityTrack(y,arena):{center:center(y),width:WIDTH};}
 export function barriers(arena:Arena,near=0,far=arena.length){return arena.version===2?cityLayout(arena).walls.filter(b=>b.y+40>=near&&b.y-40<=far):[];}
 export function fans(arena:Arena,near=0,far=arena.length){return arena.version===2?cityLayout(arena).fans.filter(b=>b.end>=near&&b.start<=far):[];}
@@ -83,7 +87,7 @@ export function missileContact(e:Effect,start:number,end:number,from:Pick<Runner
 }
 function segmentDistance(x:number,y:number,ax:number,ay:number,bx:number,by:number){const dx=bx-ax,dy=by-ay,k=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-k*dx,y-ay-k*dy);}
 function knock(r:Runner,x:number,y:number,t:number,force=190,stun=600){if(t<r.immuneUntil||r.open)return;const d=Math.hypot(r.x-x,r.y-y)||1;r.knockX=(r.x-x)/d*force;r.knockY=(r.y-y)/d*force-55;r.stunUntil=t+stun;r.immuneUntil=t+1050;}
-// Keep one early press for 150 ms, including across server acknowledgements.
+// Keep one early press for 200 ms, including across server acknowledgements.
 // It is consumed once on landing, never converted into an automatic double jump.
 function startQueuedJump(r:Runner,clock:number){
  if(!r.jumpQueuedUntil)return;
@@ -93,7 +97,7 @@ function startQueuedJump(r:Runner,clock:number){
 function controlState(source:Runner,dx:number,dy:number,jump:boolean,dash:boolean,clock:number,seq:number):Runner{
  const r={...source};r.seq=seq;if(r.open||r.finishAt!==undefined)return r;const n=Math.max(1,Math.hypot(dx,dy));r.dx=dx/n;r.dy=dy/n;r.inputUntil=clock+2200;
  if(dx||dy){r.fx=dx/n;r.fy=dy/n;}
- if(jump&&!r.fallUntil)r.jumpQueuedUntil=clock+150;startQueuedJump(r,clock);
+ if(jump&&!r.fallUntil)r.jumpQueuedUntil=clock+JUMP_BUFFER_MS;startQueuedJump(r,clock);
  // Dash changes horizontal speed only; it never cuts a jump's vertical arc.
  r.dash=dash;r.diveUntil=0;
  return r;
@@ -202,7 +206,7 @@ function advanceState(source:Runner,clock:number,arena:Arena,effects:Effect[]=[]
   for(const press of pistons(t,arena,r.y-90,r.y+90))if(press.state===2&&Math.hypot(r.x-press.x,r.y-press.y)<press.r+RADIUS)knock(r,press.x,press.y,t,265,780);
   for(const beam of beams(t,arena,r.y-40,r.y+40))if(beam.state===2&&r.z<34&&Math.abs(r.x-beam.x)<beam.w/2+RADIUS&&Math.abs(r.y-beam.y)<RADIUS+8)knock(r,r.x,beam.y,t,190,450);
   if(r.z<32){for(const s of spinners(t,arena,r.y-40,r.y+40)){for(let arm=0;arm<s.arms;arm++){const angle=s.angle+arm*Math.PI/2,a=Math.cos(angle)*s.length,b=Math.sin(angle)*s.length;if(segmentDistance(r.x,r.y,s.x-a,s.y-b,s.x+a,s.y+b)<RADIUS+s.r)knock(r,s.x,s.y,t,230);}}
-   for(const b of [...balls(t,arena,r.y-70,r.y+70),...bumpers(arena,r.y-70,r.y+70)])if(Math.hypot(r.x-b.x,r.y-b.y)<RADIUS+b.r)knock(r,b.x,b.y,t,240);
+   for(const b of [...balls(t,arena,r.y-70,r.y+70),...bumpers(arena,r.y-70,r.y+70,t)])if((!("travel" in b)||r.z<20)&&Math.hypot(r.x-b.x,r.y-b.y)<RADIUS+b.r)knock(r,b.x,b.y,t,240);
   }
   for(const e of effects){if(e.owner===id||e.born>t||e.expires<=start||e.victim&&e.victim!==id||e.shared&&!e.victim&&!e.probe||r.usedEffects.includes(e.id)||e.type==='field'||e.type==='boost'||e.type==='shield')continue;
    if(e.type==='mine'&&t<e.born+500)continue;

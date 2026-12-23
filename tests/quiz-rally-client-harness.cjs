@@ -50,7 +50,6 @@ function client(time,who,onPacket,{width=1363,height=850,fps=60,WebSocket:Native
  transport.configure('',who,true,{version:1,url:'wss://test/room'});
  const key=(code,down=true,extra={})=>callbacks[down?'keydown':'keyup']({code,key:code==='Space'?' ':code,repeat:false,shiftKey:false,preventDefault:noop,...extra});
  const pointer=(type,pointerId,kind,x=50,y=26)=>callbacks[type]({pointerId,clientX:x,clientY:y,preventDefault:noop,target:{closest:s=>s===`[data-arena-action="${kind}"]`?{}:kind==='pad'&&s==='[data-arena-pad]'?node('pad'):null}});
- return {context,ui,transport,frames,errors,closes,sockets,key,pointer,sync,corrections,viewport:{width,height}};
+ return {rootNode,context,ui,transport,frames,errors,closes,sockets,key,pointer,sync,corrections,viewport:{width,height}};
 }
 module.exports={client,scheduler,fixture,load};
-

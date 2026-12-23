@@ -149,6 +149,10 @@ body.arena-mode{background:#bccbd3;color:#e0ebf0}.arena-mode .site-header{backgr
  .arena-results{height:auto;min-height:calc(100dvh - 40px);max-height:calc(100dvh - 40px);overflow:auto}
  .arena-mode .toast{bottom:120px;max-width:calc(100% - 24px);font-size:12px;pointer-events:none}
 }
+/* Keep the stage hint below the two mobile HUD rows. */
+@media(max-width:600px) and (min-height:481px){
+ .arena-banner{top:133px}
+}
 @media(max-height:480px) and (min-width:600px){
  .arena-question-content.has-figure{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
  .arena-question-popup .feedback{grid-template-columns:minmax(0,1fr) auto}
