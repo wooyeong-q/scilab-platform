@@ -160,3 +160,68 @@ body.arena-mode{background:#bccbd3;color:#e0ebf0}.arena-mode .site-header{backgr
  .arena-question-popup .question-figure{padding:32px 10px 8px}
  .arena-question-popup .option{font-size:16px;padding:7px}
 }
+
+/* Sunset Circuit — paint the race displays as part of the track. */
+.arena-home-art{background:#262246;border:3px solid #201b42;border-radius:20px;box-shadow:0 7px 0 #31285d}
+.arena-home-art canvas{display:block;width:100%;height:auto;aspect-ratio:9/5}
+.race-art-label{color:#fff6bf;transform:rotate(-5deg);text-shadow:2px 3px 0 #342355;pointer-events:none}
+.race-art-label strong{font:italic 1000 clamp(17px,2.1vw,33px)/1 system-ui;letter-spacing:-.05em}
+.race-art-label span{color:white;font-weight:900}
+.race-art-caption{background:#201b42;color:#f2eeff;font-size:12px}
+.race-art-caption b{color:#ffda66}
+body:has(.arena-home-art){background:#f7f6ff;color:#211e43}
+body:has(.arena-home-art) .site-header{border-bottom:2px solid #ddd8ef}
+body:has(.arena-home-art) .brand-mark,.arena-mode .brand-mark{background:#493bc0;color:white;transform:rotate(-6deg)}
+.hero h1{color:#1f1b42;font-weight:950;letter-spacing:-.065em;line-height:1.1}
+.hero h1 em{color:#5541c3;display:inline-block;transform:skew(-7deg);text-shadow:2px 3px #dfd8ff}
+.hero .pill{border:none;background:#ffe28a;color:#382956;font-size:12px;letter-spacing:0}
+.hero .story-note{color:#5541a4;font-weight:800}
+body:has(.arena-home-art) .role-panel{border:2px solid #28234b;box-shadow:0 5px 0 #d8d3ea}
+.role-panel .button.lime,.role-panel .button.primary{background:#4d3bc1;color:white;border:2px solid #2b236b;box-shadow:0 3px #2b236b!important}
+.role-panel .role-tabs button[aria-selected=true]{background:#272044;color:white}
+.arena-mode .site-header{background:#16142f;border-bottom:2px solid #403769}
+.arena-mode .brand small,.arena-mode .connection{color:#c6baf3}
+.arena-shell :is(.arena-rank,.arena-clock,.arena-stage-name,.arena-top-right>button,.arena-inventory,.arena-energy,.arena-key-guide,.arena-state-bubble,.arena-course-progress){
+ background:#191736f7;color:#fff;border:1px solid #746dae;border-radius:12px;box-shadow:0 3px 0 #0d0c28;
+}
+.arena-shell :is(.arena-rank strong,.arena-clock b,.arena-stage-name b,.arena-energy output){color:#fff;font-weight:900;font-variant-numeric:tabular-nums}
+.arena-shell .arena-rank{border-left:5px solid #ffd859}
+.arena-shell .arena-rank strong,.arena-shell .arena-stage-name em{color:#ffdf71}
+.arena-shell :is(.arena-rank small,.arena-clock small,.arena-inventory-label,.arena-energy small){color:#d7d3f9}
+.arena-shell .arena-energy progress{height:9px;border-radius:2px}
+.arena-shell .arena-energy progress::-webkit-progress-bar{background:#423e6c}
+.arena-shell .arena-energy:not([data-low=true]) progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#63f8d1 0 13px,#2c665e 13px 15px)}
+.arena-shell .arena-slots button,.arena-shell .arena-key-guide kbd{background:#343158;color:#e3dbff;border-color:#71689e}
+.arena-shell .arena-key-guide kbd[data-active=true]{background:#ffde71;color:#1b1940}
+.arena-shell .arena-banner{background:#ffda61;border:2px solid #21193e;box-shadow:0 4px #21193e;transform:translateX(-50%) rotate(-1deg);border-radius:8px}
+.arena-shell .arena-banner :is(b,small){color:#281b45}
+.arena-shell .arena-banner small{font-weight:700}
+.arena-shell .arena-touch-actions button{color:#1e153a;background:#ffda65;border:3px solid #24183d;box-shadow:inset 0 -6px #ee9d3c,0 3px #150f31;font-weight:900}
+.arena-shell .arena-touch-actions button:first-child{background:#67f4d9;box-shadow:inset 0 -6px #38b1bc,0 3px #150f31}
+.arena-shell .arena-touch-actions button[aria-pressed=true]{background:#ff775c;box-shadow:inset 0 4px #c84759}
+.arena-shell .arena-touch-actions button:active{transform:translateY(3px)}
+.arena-shell .arena-touch-pad{background:#211938cc;border-color:#dad5ff}
+.arena-shell .arena-touch-pad i{background:#7465dd;border-color:#fff}
+@media(prefers-reduced-motion:no-preference){
+ .arena-shell .arena-banner:not([hidden]){animation:sector-arrive .25s ease-out}
+ @keyframes sector-arrive{from{opacity:0;translate:0 -12px}to{opacity:1;translate:0 0}}
+}
+@media(max-width:600px){
+ .race-art-caption{font-size:10px}
+ .arena-shell .arena-rank{border-left-width:3px}
+ .arena-shell .arena-energy progress{height:6px}
+}
+
+@media(max-width:600px){
+ body:has(.arena-home-art) .connection,.hero .story-note{display:none}
+ body:has(.arena-home-art) .site-header{min-height:58px;padding-block:6px}
+ .hero .pill{padding:5px 9px;font-size:11px}
+ .hero h1{margin:12px 0;font-size:clamp(28px,8.6vw,43px)}
+ .hero h1 br{display:none}
+ .hero h1 em{margin-left:.25em}
+ .hero{gap:18px;padding-bottom:22px}
+ .hero p{font-size:13px;line-height:1.6}
+ .role-panel .role-content{padding:16px}
+}
+.arena-shell .arena-touch-actions button small{color:#1d2648}
+.arena-shell .arena-touch-pad i{background:#6451b9df}
